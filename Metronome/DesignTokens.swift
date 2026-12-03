@@ -1,9 +1,12 @@
+import AppKit
 import SwiftUI
 
 /// Shared visual constants for the fixed-size metronome interface.
 ///
 /// Keeping dimensions, tempo limits, and colors in one namespace makes it safer
 /// to tune the visual design without hunting through individual SwiftUI views.
+/// Colors that differ between light and dark mode are built with
+/// `Color(light:dark:)`, so the interface follows the macOS appearance setting.
 enum Design {
     /// Width of the main app window content area, in points.
     static let windowWidth: CGFloat = 420
@@ -24,52 +27,83 @@ enum Design {
     static let quickTempos = [60, 80, 100, 120, 140, 160]
 
     /// Top color for the app body background.
-    static let bodyTop = Color(hex: 0xECEAD8)
+    static let bodyTop = Color(light: .init(hex: 0xF5F5F5), dark: .init(hex: 0x2C2C2E))
 
     /// Bottom color for the app body background.
-    static let bodyBottom = Color(hex: 0xE3E0C8)
+    static let bodyBottom = Color(light: .init(hex: 0xE8E8E8), dark: .init(hex: 0x1F1F21))
 
     /// Primary text color used outside the LCD display.
-    static let primaryText = Color(hex: 0x3A3530)
+    static let primaryText = Color(light: .init(hex: 0x3A3A3C), dark: .init(hex: 0xE4E4E6))
 
-    /// Edge color for the LCD display gradient.
-    static let lcdTopBottom = Color(hex: 0xB8C98A)
+    /// Edge color for the LCD display gradient. Dark mode uses a backlit LCD
+    /// with light segments on a dark panel.
+    static let lcdTopBottom = Color(light: .init(hex: 0xB8C98A), dark: .init(hex: 0x12180C))
 
     /// Center color for the LCD display gradient.
-    static let lcdMiddle = Color(hex: 0xC9D89A)
+    static let lcdMiddle = Color(light: .init(hex: 0xC9D89A), dark: .init(hex: 0x1B2312))
 
     /// Color of the active seven-segment digits.
-    static let lcdLive = Color(red: 20 / 255, green: 35 / 255, blue: 5 / 255).opacity(0.92)
+    static let lcdLive = Color(
+        light: Color(red: 20 / 255, green: 35 / 255, blue: 5 / 255).opacity(0.92),
+        dark: Color(hex: 0xCDE79A).opacity(0.95)
+    )
 
     /// Faint inactive digit color used to simulate an LCD background.
-    static let lcdGhost = Color(red: 40 / 255, green: 55 / 255, blue: 15 / 255).opacity(0.10)
+    static let lcdGhost = Color(
+        light: Color(red: 40 / 255, green: 55 / 255, blue: 15 / 255).opacity(0.10),
+        dark: Color(hex: 0xCDE79A).opacity(0.07)
+    )
 
-    /// Color used for LCD labels and the beat indicator.
-    static let lcdMark = Color(red: 40 / 255, green: 55 / 255, blue: 15 / 255)
+    /// Color used for LCD labels and the beat dots.
+    static let lcdMark = Color(
+        light: Color(red: 40 / 255, green: 55 / 255, blue: 15 / 255),
+        dark: Color(hex: 0xB7D282)
+    )
+
+    /// Thin highlight just below the LCD's lower edge.
+    static let lcdBezelHighlight = Color(light: .white.opacity(0.60), dark: .white.opacity(0.07))
+
+    /// Blurred inner shadow that makes the LCD look recessed.
+    static let lcdInnerShadow = Color(light: .black.opacity(0.22), dark: .black.opacity(0.70))
+
+    /// Top of the reflective gloss drawn over the LCD.
+    static let lcdGloss = Color(light: .white.opacity(0.18), dark: .white.opacity(0.04))
+
+    /// One-point shadow under the tempo digits. Not used on the backlit LCD.
+    static let lcdDigitShadow = Color(light: .white.opacity(0.15), dark: .clear)
+
+    /// Top highlight on the nudge and quick-tempo buttons.
+    static let controlHighlight = Color(light: .white.opacity(0.85), dark: .white.opacity(0.14))
+
+    /// Top highlight on a pressed nudge button.
+    static let controlPressedHighlight = Color(light: .white.opacity(0.40), dark: .white.opacity(0.05))
+
+    /// Hairline border around the nudge and quick-tempo buttons.
+    static let controlHairline = Color(light: .black.opacity(0.18), dark: .black.opacity(0.55))
 
     /// Top color for idle tempo nudge buttons.
-    static let nudgeTop = Color(hex: 0xFBFAF6)
+    static let nudgeTop = Color(light: .init(hex: 0xFFFFFF), dark: .init(hex: 0x4A4A4D))
 
     /// Bottom color for idle tempo nudge buttons.
-    static let nudgeBottom = Color(hex: 0xE3DDD2)
+    static let nudgeBottom = Color(light: .init(hex: 0xE6E6E6), dark: .init(hex: 0x353538))
 
     /// Top color for pressed tempo nudge buttons.
-    static let nudgePressedTop = Color(hex: 0xD8D3CB)
+    static let nudgePressedTop = Color(light: .init(hex: 0xD9D9D9), dark: .init(hex: 0x2A2A2D))
 
     /// Bottom color for pressed tempo nudge buttons.
-    static let nudgePressedBottom = Color(hex: 0xEBE5DB)
+    static let nudgePressedBottom = Color(light: .init(hex: 0xEBEBEB), dark: .init(hex: 0x39393C))
 
     /// Top color for idle quick-tempo buttons.
-    static let quickTop = Color(hex: 0xF6F2EA)
+    static let quickTop = Color(light: .init(hex: 0xFCFCFC), dark: .init(hex: 0x454548))
 
     /// Bottom color for idle quick-tempo buttons.
-    static let quickBottom = Color(hex: 0xE3DDD2)
+    static let quickBottom = Color(light: .init(hex: 0xE6E6E6), dark: .init(hex: 0x343437))
 
     /// Top color for hovered quick-tempo buttons.
-    static let quickHoverTop = Color(hex: 0xFBFAF6)
+    static let quickHoverTop = Color(light: .init(hex: 0xFFFFFF), dark: .init(hex: 0x505053))
 
     /// Bottom color for hovered quick-tempo buttons.
-    static let quickHoverBottom = Color(hex: 0xE8E2D6)
+    static let quickHoverBottom = Color(light: .init(hex: 0xEEEEEE), dark: .init(hex: 0x3C3C3F))
 
     /// Top color for the selected quick-tempo button.
     static let quickActiveTop = Color(hex: 0x4A8EDB)
@@ -103,7 +137,7 @@ enum Design {
 }
 
 /// Convenience helpers for constructing SwiftUI colors from design-token hex
-/// values.
+/// values and light/dark pairs.
 extension Color {
     /// Creates an opaque color from a `0xRRGGBB` integer.
     ///
@@ -114,6 +148,18 @@ extension Color {
             green: Double((hex >> 8) & 0xFF) / 255,
             blue: Double(hex & 0xFF) / 255
         )
+    }
+
+    /// Creates a color that uses `light` in light mode and `dark` in dark mode,
+    /// updating automatically when the system appearance changes.
+    ///
+    /// - Parameters:
+    ///   - light: Color for the light (Aqua) appearance.
+    ///   - dark: Color for the dark (Dark Aqua) appearance.
+    init(light: Color, dark: Color) {
+        self.init(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(dark) : NSColor(light)
+        })
     }
 }
 

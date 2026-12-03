@@ -88,21 +88,21 @@ private struct LCDDisplay: View {
         ZStack(alignment: .top) {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(LinearGradient.vertical(Design.lcdTopBottom, Design.lcdMiddle, Design.lcdTopBottom))
-                .shadow(color: .white.opacity(0.60), radius: 0, x: 0, y: 1)
+                .shadow(color: Design.lcdBezelHighlight, radius: 0, x: 0, y: 1)
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .stroke(.black.opacity(0.14), lineWidth: 0.5)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(.black.opacity(0.22), lineWidth: 2)
+                        .stroke(Design.lcdInnerShadow, lineWidth: 2)
                         .blur(radius: 3)
                         .mask(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 )
 
             LinearGradient(
                 stops: [
-                    .init(color: .white.opacity(0.18), location: 0),
+                    .init(color: Design.lcdGloss, location: 0),
                     .init(color: .white.opacity(0), location: 0.35),
                     .init(color: .white.opacity(0), location: 0.65),
                     .init(color: .black.opacity(0.06), location: 1)
@@ -129,7 +129,7 @@ private struct LCDDisplay: View {
                         .foregroundStyle(Design.lcdGhost)
                     Text(String(value))
                         .foregroundStyle(Design.lcdLive)
-                        .shadow(color: .white.opacity(0.15), radius: 0, x: 0, y: 1)
+                        .shadow(color: Design.lcdDigitShadow, radius: 0, x: 0, y: 1)
                 }
                 .font(.custom("DSEG7Classic-Bold", size: 56))
                 .lineSpacing(0)
@@ -284,8 +284,12 @@ private struct NudgeButton: View {
                     )
                 )
                 .shadow(color: .black.opacity(isPressed ? 0 : 0.18), radius: 5, x: 0, y: 2)
-                .overlay(Circle().stroke(.white.opacity(isPressed ? 0.40 : 0.85), lineWidth: 1).offset(y: -0.5))
-                .overlay(Circle().stroke(.black.opacity(0.18), lineWidth: 0.5))
+                .overlay(
+                    Circle()
+                        .stroke(isPressed ? Design.controlPressedHighlight : Design.controlHighlight, lineWidth: 1)
+                        .offset(y: -0.5)
+                )
+                .overlay(Circle().stroke(Design.controlHairline, lineWidth: 0.5))
                 .overlay(
                     Circle()
                         .stroke(.black.opacity(isPressed ? 0.22 : 0.08), lineWidth: isPressed ? 4 : 1)
@@ -371,12 +375,12 @@ private struct QuickTempoButton: View {
                 .shadow(color: .black.opacity(active ? 0.18 : 0.10), radius: active ? 2 : 1.5, x: 0, y: 1)
                 .overlay(
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .stroke(.white.opacity(active ? 0.35 : 0.85), lineWidth: 1)
+                        .stroke(active ? .white.opacity(0.35) : Design.controlHighlight, lineWidth: 1)
                         .offset(y: -0.5)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .stroke(.black.opacity(active ? 0.25 : 0.16), lineWidth: 0.5)
+                        .stroke(active ? .black.opacity(0.25) : Design.controlHairline, lineWidth: 0.5)
                 )
         )
         .frame(maxWidth: .infinity)

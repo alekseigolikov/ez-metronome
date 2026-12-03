@@ -16,6 +16,7 @@ EZ Metronome is a small native macOS metronome built with AppKit, SwiftUI, and A
 - Time signatures: 2/4, 3/4, 4/4 (default), 5/4, 6/8, 7/8, 9/8, and 12/8. Click the time signature on the LCD or use `Options > Time Signature` to change it. Each click is one beat of the signature, so x/8 signatures click on every eighth note and the BPM value counts clicks per minute.
 - A row of dots on the LCD shows the position in the bar: the dot for the current beat lights up with each click, and beat one has the largest dot.
 - Beat one of each bar can be accented with a higher click from `Options > Accent First Beat`. In 6/8, 9/8, and 12/8 the first beat of each later three-beat group gets a softer accent too.
+- The interface follows the macOS light or dark appearance setting. Dark mode uses a backlit-style LCD with light segments on a dark panel.
 - The app menu includes standard application actions such as hide, quit and version information.
 
 ## Project Layout
