@@ -10,6 +10,7 @@ EZ Metronome is a small native macOS metronome built with AppKit, SwiftUI, and A
 - Default tempo: 120 BPM.
 - Quick presets: 60, 80, 100, 120, 140, and 160 BPM.
 - Plus/minus buttons support single-click changes and accelerating press-and-hold changes.
+- A volume fader on the right side of the window sets the click loudness, from silent to twice the original level. It starts at the original level, and changes are heard immediately, even while playing.
 - Space toggles start/stop.
 - Up/down arrows increment and decrement tempo.
 - Audio clicks are generated at runtime with `AVAudioEngine` and scheduled on an `AVAudioPlayerNode`.

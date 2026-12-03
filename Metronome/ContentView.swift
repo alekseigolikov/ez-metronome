@@ -4,8 +4,8 @@ import SwiftUI
 /// Main SwiftUI interface for the fixed-size metronome window.
 ///
 /// The view is intentionally stateless beyond its observed model. All tempo,
-/// time signature, playback, beat position, and option changes flow through
-/// `MetronomeModel`.
+/// time signature, volume, playback, beat position, and option changes flow
+/// through `MetronomeModel`.
 struct ContentView: View {
     /// Shared model that drives UI state and user actions.
     @ObservedObject var model: MetronomeModel
@@ -15,43 +15,48 @@ struct ContentView: View {
     let onTimeSignatureClick: () -> Void
 
     /// Builds the metronome controls: tempo nudges, LCD display, quick tempos,
-    /// start/stop button, and keyboard shortcuts.
+    /// start/stop button, volume fader, and keyboard shortcuts.
     var body: some View {
         ZStack {
             LinearGradient.vertical(Design.bodyTop, Design.bodyBottom)
 
-            VStack(spacing: 18) {
-                HStack(spacing: 14) {
-                    NudgeButton(symbol: "−", accessibilityLabel: "Decrease tempo") {
-                        model.decrementBPM()
-                    }
+            HStack(spacing: Design.volumeColumnSpacing) {
+                VStack(spacing: 18) {
+                    HStack(spacing: 14) {
+                        NudgeButton(symbol: "−", accessibilityLabel: "Decrease tempo") {
+                            model.decrementBPM()
+                        }
 
-                    LCDDisplay(
-                        value: model.bpm,
-                        timeSignature: model.timeSignature,
-                        currentBeat: model.currentBeat,
-                        onTimeSignatureClick: onTimeSignatureClick
-                    )
+                        LCDDisplay(
+                            value: model.bpm,
+                            timeSignature: model.timeSignature,
+                            currentBeat: model.currentBeat,
+                            onTimeSignatureClick: onTimeSignatureClick
+                        )
 
-                    NudgeButton(symbol: "+", accessibilityLabel: "Increase tempo") {
-                        model.incrementBPM()
-                    }
-                }
-                .frame(height: 100)
-
-                HStack(spacing: 7) {
-                    ForEach(Design.quickTempos, id: \.self) { tempo in
-                        QuickTempoButton(value: tempo, active: model.bpm == tempo) {
-                            model.setBPM(tempo)
+                        NudgeButton(symbol: "+", accessibilityLabel: "Increase tempo") {
+                            model.incrementBPM()
                         }
                     }
-                }
-                .frame(height: 36)
+                    .frame(height: 100)
 
-                StartStopButton(running: model.isRunning) {
-                    model.toggleRunning()
+                    HStack(spacing: 7) {
+                        ForEach(Design.quickTempos, id: \.self) { tempo in
+                            QuickTempoButton(value: tempo, active: model.bpm == tempo) {
+                                model.setBPM(tempo)
+                            }
+                        }
+                    }
+                    .frame(height: 36)
+
+                    StartStopButton(running: model.isRunning) {
+                        model.toggleRunning()
+                    }
+                    .frame(height: 48)
                 }
-                .frame(height: 48)
+
+                VolumeFader(level: $model.volume)
+                    .frame(width: Design.volumeColumnWidth)
             }
             .padding(.top, 20)
             .padding(.horizontal, Design.bodyHorizontalPadding)
@@ -478,6 +483,105 @@ private struct StartStopButton: View {
         return isHovering
             ? .vertical(Design.startHoverTop, Design.startHoverBottom)
             : .vertical(Design.startTop, Design.startBottom)
+    }
+}
+
+/// Vertical volume fader on the right side of the window.
+///
+/// Dragging the knob, or clicking anywhere on the track, sets the level. The
+/// track fills from the bottom up to the knob.
+private struct VolumeFader: View {
+    /// Fader position from 0 (silent) to 1 (loudest).
+    @Binding var level: Double
+
+    /// Tracks the pressed knob look while the fader is being dragged.
+    @State private var isDragging = false
+
+    /// Diameter of the knob, in points.
+    private let knobSize: CGFloat = 20
+
+    /// Width of the track groove, in points.
+    private let trackWidth: CGFloat = 6
+
+    /// Draws the speaker icons, track, level fill, and knob.
+    var body: some View {
+        VStack(spacing: 8) {
+            speakerIcon("speaker.wave.3.fill")
+
+            GeometryReader { geometry in
+                let travel = max(1, geometry.size.height - knobSize)
+                let knobOffset = (1 - level) * travel
+
+                ZStack(alignment: .top) {
+                    Capsule()
+                        .fill(Design.faderTrack)
+                        .overlay(Capsule().stroke(Design.controlHairline, lineWidth: 0.5))
+                        .frame(width: trackWidth, height: travel)
+                        .offset(y: knobSize / 2)
+
+                    Capsule()
+                        .fill(LinearGradient.vertical(Design.quickActiveTop, Design.quickActiveBottom))
+                        .frame(width: trackWidth, height: travel - knobOffset)
+                        .offset(y: knobOffset + knobSize / 2)
+
+                    knob
+                        .offset(y: knobOffset)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            isDragging = true
+                            let position = (value.location.y - knobSize / 2) / travel
+                            level = min(1, max(0, 1 - position))
+                        }
+                        .onEnded { _ in
+                            isDragging = false
+                        }
+                )
+            }
+
+            speakerIcon("speaker.fill")
+        }
+        .help("Volume")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Volume")
+        .accessibilityValue("\(Int((level * 100).rounded())) percent")
+        .accessibilityAdjustableAction { direction in
+            let step = direction == .increment ? 0.05 : -0.05
+            level = min(1, max(0, level + step))
+        }
+    }
+
+    /// Round knob styled like the tempo nudge buttons.
+    private var knob: some View {
+        Circle()
+            .fill(
+                LinearGradient.vertical(
+                    isDragging ? Design.nudgePressedTop : Design.nudgeTop,
+                    isDragging ? Design.nudgePressedBottom : Design.nudgeBottom
+                )
+            )
+            .shadow(color: .black.opacity(isDragging ? 0.10 : 0.22), radius: 2, x: 0, y: 1)
+            .overlay(
+                Circle()
+                    .stroke(isDragging ? Design.controlPressedHighlight : Design.controlHighlight, lineWidth: 1)
+                    .offset(y: -0.5)
+            )
+            .overlay(Circle().stroke(Design.controlHairline, lineWidth: 0.5))
+            .frame(width: knobSize, height: knobSize)
+    }
+
+    /// Creates the small speaker icon shown above or below the track.
+    ///
+    /// - Parameter name: SF Symbol name of the icon.
+    /// - Returns: Styled icon view.
+    private func speakerIcon(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Design.primaryText.opacity(0.55))
+            .frame(height: 14)
     }
 }
 

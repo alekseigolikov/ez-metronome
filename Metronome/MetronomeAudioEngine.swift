@@ -58,6 +58,23 @@ final class MetronomeAudioEngine {
     /// Tracks whether the AVAudioEngine graph has been attached and connected.
     private var isConfigured = false
 
+    /// Peak amplitude of a click at the top of the volume fader.
+    private static let clickPeak = 0.5
+
+    /// Fader level that plays clicks with a 0.25 peak, the loudness the app has
+    /// always used. The top of the fader is twice as loud.
+    static let defaultLevel = (0.25 / clickPeak).squareRoot()
+
+    /// Volume fader position from 0 (silent) to 1 (loudest).
+    ///
+    /// The player gain is the square of the level, so equal fader moves give
+    /// similar loudness steps. Changes also apply to clicks already scheduled.
+    var level = MetronomeAudioEngine.defaultLevel {
+        didSet {
+            applyLevel()
+        }
+    }
+
     /// Generates the click buffers and prepares the output format.
     init() {
         outputFormat = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
@@ -65,6 +82,7 @@ final class MetronomeAudioEngine {
         groupBeatBuffer = Self.makeClickBuffer(frequency: 1_250, format: outputFormat)
         beatBuffer = Self.makeClickBuffer(frequency: 1_000, format: outputFormat)
         silenceBuffer = Self.makeSilenceBuffer(duration: firstBeatDelay, format: outputFormat)
+        applyLevel()
     }
 
     /// Starts audio playback and schedules the first batch of metronome beats.
@@ -142,7 +160,13 @@ final class MetronomeAudioEngine {
 
         engine.attach(player)
         engine.connect(player, to: engine.mainMixerNode, format: outputFormat)
+        applyLevel()
         isConfigured = true
+    }
+
+    /// Sets the player node's gain from the volume fader level.
+    private func applyLevel() {
+        player.volume = Float(level * level)
     }
 
     /// Invalidates the scheduling timer.
@@ -223,6 +247,9 @@ final class MetronomeAudioEngine {
 
     /// Creates a short decaying square-wave click.
     ///
+    /// The click peaks at `clickPeak` and decays exponentially to 1/2,500 of
+    /// that peak, the same envelope shape as the original 0.25-peak click.
+    ///
     /// - Parameters:
     ///   - frequency: Frequency, in hertz, for the click tone.
     ///   - format: Audio format for the returned buffer.
@@ -231,6 +258,7 @@ final class MetronomeAudioEngine {
         let duration = 0.06
         let decayEnd = 0.05
         let attackEnd = 0.001
+        let decayFloor = 0.0001 / 0.25
         let frameCount = AVAudioFrameCount(duration * format.sampleRate)
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount)!
         buffer.frameLength = frameCount
@@ -244,10 +272,10 @@ final class MetronomeAudioEngine {
             let amplitude: Double
 
             if time < attackEnd {
-                amplitude = 0.25 * (time / attackEnd)
+                amplitude = clickPeak * (time / attackEnd)
             } else if time <= decayEnd {
                 let progress = (time - attackEnd) / (decayEnd - attackEnd)
-                amplitude = 0.25 * pow(0.0001 / 0.25, progress)
+                amplitude = clickPeak * pow(decayFloor, progress)
             } else {
                 amplitude = 0
             }

@@ -8,14 +8,21 @@ import SwiftUI
 /// Colors that differ between light and dark mode are built with
 /// `Color(light:dark:)`, so the interface follows the macOS appearance setting.
 enum Design {
-    /// Width of the main app window content area, in points.
-    static let windowWidth: CGFloat = 420
+    /// Width of the main app window content area, in points: the 376-point
+    /// control column, the volume fader column, and the side padding.
+    static let windowWidth: CGFloat = 462
 
     /// Height of the main app window content area, in points.
     static let contentHeight: CGFloat = 262
 
     /// Horizontal padding applied to the main control stack.
     static let bodyHorizontalPadding: CGFloat = 22
+
+    /// Width of the volume fader column on the right side of the window.
+    static let volumeColumnWidth: CGFloat = 28
+
+    /// Gap between the main controls and the volume fader column.
+    static let volumeColumnSpacing: CGFloat = 14
 
     /// Lowest tempo the app allows.
     static let minBPM = 30
@@ -80,6 +87,9 @@ enum Design {
 
     /// Hairline border around the nudge and quick-tempo buttons.
     static let controlHairline = Color(light: .black.opacity(0.18), dark: .black.opacity(0.55))
+
+    /// Groove of the volume fader track.
+    static let faderTrack = Color(light: .black.opacity(0.10), dark: .black.opacity(0.45))
 
     /// Top color for idle tempo nudge buttons.
     static let nudgeTop = Color(light: .init(hex: 0xFFFFFF), dark: .init(hex: 0x4A4A4D))

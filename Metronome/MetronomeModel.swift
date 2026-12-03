@@ -4,10 +4,10 @@ import Foundation
 /// Main-actor state model for the metronome UI and audio engine.
 ///
 /// `MetronomeModel` is the single source of truth for user-editable tempo,
-/// time signature, play/stop state, the current beat position, and the accent
-/// option. The SwiftUI view observes this object, while the audio engine reads
-/// values through provider closures so tempo, time signature, and accent changes
-/// take effect while playback is running.
+/// time signature, volume, play/stop state, the current beat position, and the
+/// accent option. The SwiftUI view observes this object, while the audio engine
+/// reads values through provider closures so tempo, time signature, and accent
+/// changes take effect while playback is running.
 @MainActor
 final class MetronomeModel: ObservableObject {
     /// Current tempo in beats per minute.
@@ -49,6 +49,21 @@ final class MetronomeModel: ObservableObject {
     /// Controls whether accented beats use higher-pitched clicks: beat one of
     /// every bar, plus the start of each three-beat group in 6/8, 9/8, and 12/8.
     @Published var accentFirstBeat = true
+
+    /// Click volume as a fader position from 0 (silent) to 1 (loudest).
+    ///
+    /// The default keeps the app's original click loudness; the top of the
+    /// fader is twice as loud. Changes are heard immediately, even while
+    /// playing.
+    @Published var volume = MetronomeAudioEngine.defaultLevel {
+        didSet {
+            let clamped = min(1, max(0, volume))
+            if volume != clamped {
+                volume = clamped
+            }
+            audioEngine.level = volume
+        }
+    }
 
     /// Audio scheduler responsible for generating and playing click buffers.
     private let audioEngine = MetronomeAudioEngine()
