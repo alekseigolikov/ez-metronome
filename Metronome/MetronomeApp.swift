@@ -102,6 +102,36 @@ private final class MetronomeAppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+/// Appearance choices offered in Options > Appearance.
+private enum AppearanceChoice: String, CaseIterable {
+    /// Follow the macOS light or dark appearance setting.
+    case system
+
+    /// Always use the light appearance.
+    case light
+
+    /// Always use the dark appearance.
+    case dark
+
+    /// Menu item title.
+    var title: String {
+        switch self {
+        case .system: "System"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
+    }
+
+    /// Value for `NSApplication.appearance`; `nil` follows the system setting.
+    var appearance: NSAppearance? {
+        switch self {
+        case .system: nil
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        }
+    }
+}
+
 /// Builds the intentionally small macOS menu bar.
 ///
 /// Keep this separate from SwiftUI view state. Rebuilding `NSApplication.mainMenu`
@@ -109,26 +139,51 @@ private final class MetronomeAppDelegate: NSObject, NSApplicationDelegate {
 /// default AppKit menus while the metronome is playing.
 @MainActor
 private final class MetronomeMenuController: NSObject {
+    /// User defaults key that remembers the chosen appearance between launches.
+    private static let appearanceKey = "appearance"
+
     /// Model used by menu commands that change application options.
     private let model: MetronomeModel
 
     /// Menu item whose checkmark mirrors `MetronomeModel.accentFirstBeat`.
     private weak var accentItem: NSMenuItem?
 
-    /// Creates a menu controller bound to the app model.
+    /// Appearance chosen in Options > Appearance. Changes are applied to the
+    /// whole app and saved to user defaults.
+    private var appearance: AppearanceChoice {
+        didSet {
+            UserDefaults.standard.set(appearance.rawValue, forKey: Self.appearanceKey)
+            applyAppearance()
+        }
+    }
+
+    /// Creates a menu controller bound to the app model and restores the saved
+    /// appearance choice.
     ///
     /// - Parameter model: Shared model that backs menu commands.
     init(model: MetronomeModel) {
         self.model = model
+        let savedAppearance = UserDefaults.standard.string(forKey: Self.appearanceKey)
+        appearance = savedAppearance.flatMap(AppearanceChoice.init(rawValue:)) ?? .system
     }
 
-    /// Replaces the default AppKit menu with the custom Application and Options
-    /// menus used by EZ Metronome.
+    /// Applies the saved appearance, then replaces the default AppKit menu with
+    /// the custom Application and Options menus used by EZ Metronome.
+    ///
+    /// Call this before the window is created so it opens in the saved
+    /// appearance.
     func install() {
+        applyAppearance()
+
         let mainMenu = NSMenu(title: "MainMenu")
         mainMenu.addItem(applicationMenuItem())
         mainMenu.addItem(optionsMenuItem())
         NSApplication.shared.mainMenu = mainMenu
+    }
+
+    /// Applies the chosen appearance to every window, menu, and alert.
+    private func applyAppearance() {
+        NSApplication.shared.appearance = appearance.appearance
     }
 
     /// Creates the application menu containing standard macOS app commands.
@@ -200,16 +255,43 @@ private final class MetronomeMenuController: NSObject {
             action: #selector(toggleAccentFirstBeat),
             keyEquivalent: ""
         )
+        let appearanceItem = NSMenuItem(title: "Appearance", action: nil, keyEquivalent: "")
 
         timeSignatureItem.submenu = makeTimeSignatureMenu()
         accentItem.target = self
         accentItem.state = model.accentFirstBeat ? .on : .off
+        appearanceItem.submenu = makeAppearanceMenu()
         menu.addItem(timeSignatureItem)
         menu.addItem(.separator())
         menu.addItem(accentItem)
+        menu.addItem(.separator())
+        menu.addItem(appearanceItem)
         item.submenu = menu
         self.accentItem = accentItem
         return item
+    }
+
+    /// Creates the Appearance submenu with System, Light, and Dark items.
+    ///
+    /// Checkmarks are set in `validateMenuItem(_:)` each time the menu opens.
+    ///
+    /// - Returns: A menu whose items select an appearance.
+    private func makeAppearanceMenu() -> NSMenu {
+        let menu = NSMenu(title: "Appearance")
+
+        for choice in AppearanceChoice.allCases {
+            let item = NSMenuItem(
+                title: choice.title,
+                action: #selector(selectAppearance(_:)),
+                keyEquivalent: ""
+            )
+
+            item.target = self
+            item.representedObject = choice.rawValue
+            menu.addItem(item)
+        }
+
+        return menu
     }
 
     /// Creates a menu with one item per time signature.
@@ -287,6 +369,20 @@ private final class MetronomeMenuController: NSObject {
         model.timeSignature = signature
     }
 
+    /// Applies and remembers the appearance chosen in Options > Appearance.
+    ///
+    /// - Parameter sender: Menu item whose represented object is the raw value
+    ///   of the chosen `AppearanceChoice`.
+    @objc private func selectAppearance(_ sender: NSMenuItem) {
+        guard let rawValue = sender.representedObject as? String,
+              let choice = AppearanceChoice(rawValue: rawValue)
+        else {
+            return
+        }
+
+        appearance = choice
+    }
+
     /// Presents a minimal app information dialog with the marketing version and
     /// build number from the app bundle.
     @objc private func showApplicationInformation() {
@@ -305,14 +401,17 @@ private final class MetronomeMenuController: NSObject {
 }
 
 extension MetronomeMenuController: NSMenuItemValidation {
-    /// Refreshes time signature checkmarks before a menu is shown, because the
-    /// signature can also change from the LCD.
+    /// Refreshes the time signature and appearance checkmarks before a menu is
+    /// shown. The time signature can also change from the LCD.
     ///
     /// - Parameter menuItem: Menu item AppKit is about to display.
     /// - Returns: `true`, because every menu command is always available.
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(selectTimeSignature(_:)) {
             let isCurrent = menuItem.representedObject as? String == model.timeSignature.rawValue
+            menuItem.state = isCurrent ? .on : .off
+        } else if menuItem.action == #selector(selectAppearance(_:)) {
+            let isCurrent = menuItem.representedObject as? String == appearance.rawValue
             menuItem.state = isCurrent ? .on : .off
         }
 
